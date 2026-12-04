@@ -1,0 +1,9 @@
+# /Raza Events | Event Management & Wedding Planner Company/
+
+Canonical Origin: https://haseeb-demo.github.io/raza-events-event-management-wedding-planner-company
+
+## LLM Resources
+
+- [Full Content](https://haseeb-demo.github.io/raza-events-event-management-wedding-planner-company/llms-full.txt): Complete page content in markdown format.
+- [sitemap.xml](https://haseeb-demo.github.io/raza-events-event-management-wedding-planner-company/sitemap.xml): XML sitemap for search engines and crawlers.
+- [robots.txt](https://haseeb-demo.github.io/raza-events-event-management-wedding-planner-company/robots.txt): Crawler rules and permissions.
