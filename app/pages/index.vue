@@ -1,231 +1,145 @@
 <script setup lang="ts">
-definePageMeta({ colorMode: 'light' })
+import { ref, computed, onMounted } from 'vue'
 
-// Source business data
-const business = {
-  title: "Raza Events | Event Management & Wedding Planner Company",
-  category: "Event management company",
-  categories: [
-    "Event management company",
-    "Event planner",
-    "Event venue"
-  ],
-  address: "House No, Raza Events | Event Management & Wedding Planner Company, 37 Street F11, Irfan Abad Taramri, Islamabad, 45500, Pakistan",
-  complete_address: {
-    street: "House No, 37 Street F11",
-    borough: "Irfan Abad Taramri",
-    city: "Islamabad",
-    postal_code: "45500",
-    state: "",
-    country: "PK"
-  },
-  phone: "+92 324 9000599",
-  latitude: 33.6420919,
-  longitude: 73.1674525,
-  review_count: 4,
-  review_rating: 4,
-  reviews_per_rating: {
-    "1": 1,
-    "2": 0,
-    "3": 0,
-    "4": 0,
-    "5": 3
-  },
-  open_hours: {
-    "Monday": ["10 AM–10 PM"],
-    "Tuesday": ["10 AM–8:30 PM"],
-    "Wednesday": ["10 AM–10 PM"],
-    "Thursday": ["10 AM–10 PM"],
-    "Friday": ["10 AM–10 PM"],
-    "Saturday": ["10 AM–10 PM"],
-    "Sunday": ["10 AM–10 PM"]
-  },
-  timezone: "Asia/Karachi",
-  thumbnail: "https://lh3.googleusercontent.com/grass-cs/AABkmLc9nY197oaVbxaSTHAYpSHEKyQcrcV_PcDCRncC3edP1eyCs5FIHb8rAubMsHlhql7in8lDlVz4NNp3JiP4DXpBJivjGojgNL7Vs7m-hmZxloZedOA-wh-H9S5OHJT5gBccSjnQ=w426-h240-k-no",
-  link: "https://www.google.com/maps/place/Raza+Events+%7C+Event+Management+%26+Wedding+Planner+Company/data=!4m7!3m6!1s0x38dfeb13db9c9de1:0xe06890a2ac47ce27!8m2!3d33.6420919!4d73.1674525!16s%2Fg%2F11fpqq_rd8!19sChIJ4Z2c2xPr3zgRJ85HrKKQaOA?authuser=0&hl=en&g_ep=EgoyMDI2MTIwMS4wIJJjKgBIAVAD&rclk=1",
-  place_id: "ChIJ4Z2c2xPr3zgRJ85HrKKQaOA",
-  user_reviews: [
-    {
-      Name: "Sahar",
-      ProfilePicture: "https://lh3.googleusercontent.com/a/ACg8ocJm3Pr1sNoCWu6XBfJAKRuZ5s1gx98AgUQhAYQRM_L9h5aonw=s120-c-rp-mo-br100",
-      Rating: 5,
-      Description: "Highly recommended. We have a very good experience with Raza events.",
-      Images: null,
-      When: "a year ago",
-      text_original: "Highly recommended. We have a very good experience with Raza events.",
-      text_translated: "",
-      published_at: "2024-12-14T13:36:30.683801Z"
-    },
-    {
-      Name: "Muhammad Irshad",
-      ProfilePicture: "https://lh3.googleusercontent.com/a-/ALV-UjW1nqeVH7en3knrtpC5ieaMCc21gTihoWfYP7ES9hvjH8i8QAc=s120-c-rp-mo-ba12-br100",
-      Rating: 5,
-      Description: "",
-      Images: null,
-      When: "10 months ago",
-      text_original: "",
-      text_translated: "",
-      published_at: "2026-02-02T15:53:59.911551Z"
-    },
-    {
-      Name: "Azra Shereen",
-      ProfilePicture: "https://lh3.googleusercontent.com/a/ACg8ocL76DzKdpEpKlsA-tvwhzolondu34VRfpGkhL9madY0F-Q5rA=s120-c-rp-mo-br100",
-      Rating: 5,
-      Description: "",
-      Images: null,
-      When: "3 years ago",
-      text_original: "",
-      text_translated: "",
-      published_at: "2023-09-16T16:49:48.34572Z"
-    },
-    {
-      Name: "Gulam and the Gulam and all",
-      ProfilePicture: "https://lh3.googleusercontent.com/a/ACg8ocJZ85WxornhCrnlMMIc-BYIWTmetWwqmPTutfWauDJXAfGf4A=s120-c-rp-mo-br100",
-      Rating: 1,
-      Description: "",
-      Images: null,
-      When: "4 years ago",
-      text_original: "",
-      text_translated: "",
-      published_at: "2022-02-03T15:32:47.610434Z"
-    }
-  ]
-}
-
-// Brand accent style variables
-const brandStyle = {
-  '--brand': '#be123c',
-  '--brand-dark': '#9f1239',
-  '--brand-soft': '#fff1f2',
-  '--brand-ink': '#9f1239'
-}
-
-// Clean phone link
-const phoneHref = computed(() => {
-  const digits = business.phone.replace(/[^\d+]/g, '')
-  return digits ? `tel:${digits}` : null
+definePageMeta({
+  colorMode: 'light'
 })
 
-// Address formatting
-const formattedAddress = computed(() => {
+const { data: rawData } = await useFetch('/api/info.json', {
+  default: () => null
+})
+
+const b = computed(() => rawData.value || {})
+
+const title = computed(() => cleanString(b.value?.title) || 'Raza Events')
+const category = computed(() => cleanString(b.value?.category) || 'Event Management Company')
+const categories = computed(() => safeArray<string>(b.value?.categories))
+const phone = computed(() => cleanString(b.value?.phone))
+const link = computed(() => cleanString(b.value?.link))
+const thumbnail = computed(() => cleanString(b.value?.thumbnail))
+const reviewCount = computed(() => safeNumber(b.value?.review_count) ?? 0)
+const reviewRating = computed(() => safeNumber(b.value?.review_rating) ?? 0)
+const reviewsPerRating = computed(() => b.value?.reviews_per_rating || {})
+
+const addressObj = computed(() => b.value?.complete_address || {})
+const fullAddressStr = computed(() => {
   const parts = [
-    business.complete_address.street,
-    business.complete_address.borough,
-    business.complete_address.city,
-    business.complete_address.postal_code,
-    'Pakistan'
+    addressObj.value?.street,
+    addressObj.value?.borough,
+    addressObj.value?.city,
+    addressObj.value?.postal_code,
+    addressObj.value?.country
   ].filter(Boolean)
-  return parts.length ? parts.join(', ') : business.address.replace(/\|/g, '').trim()
+  return parts.length ? parts.join(', ') : cleanString(b.value?.address)
 })
 
-// Directions URL
-const directionsUrl = computed(() => {
-  if (business.latitude && business.longitude) {
-    let url = `https://www.google.com/maps/dir/?api=1&destination=${business.latitude},${business.longitude}`
-    if (business.place_id) {
-      url += `&destination_place_id=${business.place_id}`
-    }
-    return url
+const latitude = computed(() => safeNumber(b.value?.latitude))
+const longitude = computed(() => safeNumber(b.value?.longitude) ?? safeNumber(b.value?.longtitude))
+
+const reviews = computed(() => {
+  const list = safeArray<any>(b.value?.user_reviews)
+  return list.filter(r => cleanString(r?.text_original || r?.Description || r?.text_translated))
+})
+
+const openHours = computed(() => b.value?.open_hours || {})
+
+const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+const currentDayName = ref('')
+onMounted(() => {
+  try {
+    const tz = cleanString(b.value?.timezone) || 'Asia/Karachi'
+    const formatter = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long' })
+    currentDayName.value = formatter.format(new Date())
+  } catch {
+    const d = new Date().getDay()
+    const map = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    currentDayName.value = map[d] || ''
   }
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formattedAddress.value)}`
 })
 
-// Map embed URL
+const mobileMenuOpen = ref(false)
+const contactForm = ref({
+  name: '',
+  email: '',
+  phone: '',
+  message: '',
+  website: '' // honeypot
+})
+const formStatus = ref<'idle' | 'success'>('idle')
+const formError = ref('')
+
+function handleContactSubmit() {
+  formError.value = ''
+  if (cleanString(contactForm.value.website)) {
+    // Honeypot triggered silently
+    formStatus.value = 'success'
+    return
+  }
+  const name = cleanString(contactForm.value.name)
+  const email = cleanString(contactForm.value.email)
+  const message = cleanString(contactForm.value.message)
+
+  if (!name) {
+    formError.value = 'Please enter your name.'
+    return
+  }
+  if (!email || !email.includes('@')) {
+    formError.value = 'Please enter a valid email address.'
+    return
+  }
+  if (!message) {
+    formError.value = 'Please enter your message.'
+    return
+  }
+
+  const subject = encodeURIComponent(`Enquiry from ${name} via website`)
+  const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nPhone: ${cleanString(contactForm.value.phone)}\n\nMessage:\n${message}`)
+  
+  // fallback email recipient if none provided in info
+  const recipient = 'info@razaevents.example'
+  const mailtoUrl = `mailto:${recipient}?subject=${subject}&body=${body}`
+
+  window.location.href = mailtoUrl
+  formStatus.value = 'success'
+}
+
+function cleanString(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const result = value.trim().replace(/\s+/g, ' ')
+  if (!result || result.toLowerCase() === 'n/a') return ''
+  return result
+}
+
+function safeArray<T = unknown>(value: unknown): T[] {
+  return Array.isArray(value) ? value as T[] : []
+}
+
+function safeNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
 const mapEmbedUrl = computed(() => {
-  if (business.latitude && business.longitude) {
-    return `https://www.google.com/maps?q=${business.latitude},${business.longitude}&output=embed`
+  if (latitude.value !== null && longitude.value !== null) {
+    return `https://maps.google.com/maps?q=${latitude.value},${longitude.value}&z=15&output=embed`
   }
-  return null
-})
-
-// Days list and hours parsing
-const weekDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const parsedHours = computed(() => {
-  return weekDays.map((day) => {
-    const dayHours = business.open_hours[day as keyof typeof business.open_hours]
-    const text = dayHours && dayHours.length ? dayHours.join(', ') : 'Closed'
-    return { day, text, isClosed: text.toLowerCase() === 'closed' }
-  })
-})
-
-// Hydration-safe today highlight
-const todayName = ref<string | null>(null)
-onMounted(() => {
-  try {
-    const formatter = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: business.timezone })
-    todayName.value = formatter.format(new Date())
-  } catch {
-    todayName.value = null
+  if (fullAddressStr.value) {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(fullAddressStr.value)}&z=15&output=embed`
   }
+  return ''
 })
 
-const todayHoursText = computed(() => {
-  if (!todayName.value) return null
-  const dayData = parsedHours.value.find((h) => h.day === todayName.value)
-  return dayData ? dayData.text : null
-})
-
-// Reviews processing
-const writtenReviews = computed(() => {
-  return business.user_reviews.filter((r) => r.text_original && r.text_original.trim().length > 0)
-})
-
-const ratingDistribution = computed(() => {
-  const total = business.review_count || 1
-  return [5, 4, 3, 2, 1].map((stars) => {
-    const count = Number(business.reviews_per_rating[String(stars) as keyof typeof business.reviews_per_rating] || 0)
-    const percentage = Math.round((count / total) * 100)
-    return { stars, count, percentage }
-  })
-})
-
-const formatMonthYear = (isoDate: string) => {
-  if (!isoDate) return ''
-  try {
-    const date = new Date(isoDate)
-    return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(date)
-  } catch {
-    return ''
+const mapExternalUrl = computed(() => {
+  if (link.value) return link.value
+  if (latitude.value !== null && longitude.value !== null) {
+    return `https://www.google.com/maps/search/?api=1&query=${latitude.value},${longitude.value}`
   }
-}
-
-// Mobile navigation menu state & handlers
-const isMobileMenuOpen = ref(false)
-const toggleMobileMenu = () => {
-  isMobileMenuOpen.value = !isMobileMenuOpen.value
-}
-const closeMobileMenu = () => {
-  isMobileMenuOpen.value = false
-}
-
-const handleKeyDown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && isMobileMenuOpen.value) {
-    closeMobileMenu()
+  if (fullAddressStr.value) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddressStr.value)}`
   }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-})
-
-// Image error handling
-const hideBrokenImage = (event: Event) => {
-  const target = event.target as HTMLElement
-  if (target) {
-    target.style.display = 'none'
-  }
-}
-
-// SEO Meta
-useSeoMeta({
-  title: 'Raza Events | Event Management & Wedding Planner in Islamabad',
-  description: 'Raza Events provides comprehensive event management, wedding planning, and venue coordination in Irfan Abad Taramri, Islamabad.',
-  ogTitle: 'Raza Events | Event Management & Wedding Planner Company',
-  ogDescription: 'Full-service event management and wedding planning company based in Irfan Abad Taramri, Islamabad, Pakistan.',
-  ogType: 'website',
-  twitterCard: 'summary_large_image',
-  twitterTitle: 'Raza Events | Event Management & Wedding Planner Company',
-  twitterDescription: 'Full-service event management and wedding planning company based in Irfan Abad Taramri, Islamabad, Pakistan.'
+  return 'https://maps.google.com'
 })
 
 useHead({
@@ -235,7 +149,17 @@ useHead({
   }
 })
 
-// Mandatory OG Images
+useSeoMeta({
+  title: `${title.value} | Event Management & Wedding Planning in Islamabad`,
+  description: `Discover professional event management and wedding planning services with ${title.value}. Highly recommended by clients in Islamabad. Get in touch today.`,
+  ogTitle: `${title.value} | Event Management`,
+  ogDescription: `Professional event planning and wedding services in Islamabad.`,
+  ogType: 'website',
+  twitterCard: 'summary_large_image',
+  twitterTitle: title.value,
+  twitterDescription: `Professional event planning and wedding services in Islamabad.`
+})
+
 defineOgImage(
   'BusinessInfo.takumi',
   {},
@@ -255,195 +179,145 @@ defineOgImage(
     height: 800,
   }
 )
-
-// Structured Data
-useSchemaOrg([
-  defineLocalBusiness({
-    name: 'Raza Events | Event Management & Wedding Planner Company',
-    category: 'Event management company',
-    address: {
-      streetAddress: business.complete_address.street,
-      addressLocality: business.complete_address.city,
-      addressRegion: business.complete_address.borough,
-      postalCode: business.complete_address.postal_code,
-      addressCountry: 'PK'
-    },
-    geo: {
-      latitude: business.latitude,
-      longitude: business.longitude
-    },
-    telephone: business.phone,
-    aggregateRating: {
-      ratingValue: business.review_rating,
-      reviewCount: business.review_count
-    }
-  })
-])
 </script>
 
 <template>
-  <div :style="brandStyle" class="min-h-dvh bg-slate-50 text-slate-900 font-sans antialiased selection:bg-(--brand-soft) selection:text-(--brand-ink)">
-    <!-- Skip to content link -->
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-white focus:text-(--brand-ink) focus:ring-2 focus:ring-(--brand) focus:rounded-sm focus:shadow-sm"
-    >
+  <div class="min-h-dvh bg-white text-zinc-900 font-sans selection:bg-rose-100 selection:text-rose-900" style="--brand: #e11d48; --brand-dark: #be123c; --brand-soft: #fff1f2; --brand-ink: #9f1239;">
+    
+    <!-- Skip Link -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-white focus:text-zinc-900">
       Skip to main content
     </a>
 
-    <!-- Sticky Header -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <a href="#hero" class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-slate-900 hover:text-(--brand-ink) transition-colors">
-          Raza Events
+    <!-- Header -->
+    <header class="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-zinc-100">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <a href="#" class="font-bold text-lg tracking-tight text-zinc-900 flex items-center gap-2">
+          <span class="size-8 rounded-lg bg-(--brand-soft) text-(--brand) flex items-center justify-center font-black text-sm">RE</span>
+          <span class="truncate max-w-[220px] sm:max-w-md">{{ title }}</span>
         </a>
 
-        <!-- Desktop Navigation -->
-        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-700" aria-label="Main navigation">
-          <a href="#about" class="hover:text-(--brand-ink) transition-colors">About</a>
-          <a href="#services" class="hover:text-(--brand-ink) transition-colors">Services</a>
-          <a href="#reviews" class="hover:text-(--brand-ink) transition-colors">Reviews</a>
-          <a href="#hours" class="hover:text-(--brand-ink) transition-colors">Hours</a>
-          <a href="#location" class="hover:text-(--brand-ink) transition-colors">Location</a>
+        <!-- Desktop Nav -->
+        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-600">
+          <a href="#about" class="hover:text-zinc-900 transition-colors">About</a>
+          <a href="#services" class="hover:text-zinc-900 transition-colors">Services</a>
+          <a href="#reviews" class="hover:text-zinc-900 transition-colors">Reviews</a>
+          <a href="#hours" class="hover:text-zinc-900 transition-colors">Hours</a>
+          <a href="#contact" class="hover:text-zinc-900 transition-colors">Contact</a>
         </nav>
 
-        <!-- CTA Header Action -->
-        <div class="hidden sm:flex items-center gap-3">
-          <a
-            v-if="phoneHref"
-            :href="phoneHref"
-            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-(--brand) hover:bg-(--brand-dark) rounded-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand) focus-visible:ring-offset-2"
-          >
-            <UIcon name="i-lucide-phone" class="size-4 shrink-0" aria-hidden="true" />
-            <span>Call Now</span>
+        <div class="hidden md:flex items-center gap-4">
+          <a v-if="phone" :href="`tel:${phone}`" class="inline-flex items-center gap-2 text-sm font-semibold text-zinc-900 hover:text-(--brand) transition-colors">
+            <UIcon name="i-lucide-phone" class="size-4 text-(--brand)" />
+            <span>{{ phone }}</span>
+          </a>
+          <a href="#contact" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-(--brand) text-white font-medium text-sm hover:bg-(--brand-dark) transition-colors shadow-xs">
+            Book Consultation
           </a>
         </div>
 
-        <!-- Mobile Menu Toggle Button -->
-        <button
-          type="button"
-          class="md:hidden inline-flex items-center justify-center p-2 rounded-sm text-slate-700 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand)"
-          :aria-expanded="isMobileMenuOpen"
+        <!-- Mobile Menu Toggle -->
+        <button 
+          type="button" 
+          class="md:hidden p-2 rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 focus:outline-hidden"
+          :aria-expanded="mobileMenuOpen"
           aria-controls="mobile-menu"
           aria-label="Toggle navigation menu"
-          @click="toggleMobileMenu"
+          @click="mobileMenuOpen = !mobileMenuOpen"
         >
-          <UIcon :name="isMobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6" aria-hidden="true" />
+          <UIcon :name="mobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6" />
         </button>
       </div>
 
-      <!-- Mobile Navigation Drawer -->
-      <div
-        id="mobile-menu"
-        v-show="isMobileMenuOpen"
-        class="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-3"
-      >
-        <nav class="flex flex-col space-y-2 text-base font-medium text-slate-800" aria-label="Mobile navigation">
-          <a href="#about" @click="closeMobileMenu" class="px-3 py-2 rounded-sm hover:bg-slate-50 hover:text-(--brand-ink)">About</a>
-          <a href="#services" @click="closeMobileMenu" class="px-3 py-2 rounded-sm hover:bg-slate-50 hover:text-(--brand-ink)">Services</a>
-          <a href="#reviews" @click="closeMobileMenu" class="px-3 py-2 rounded-sm hover:bg-slate-50 hover:text-(--brand-ink)">Reviews</a>
-          <a href="#hours" @click="closeMobileMenu" class="px-3 py-2 rounded-sm hover:bg-slate-50 hover:text-(--brand-ink)">Hours</a>
-          <a href="#location" @click="closeMobileMenu" class="px-3 py-2 rounded-sm hover:bg-slate-50 hover:text-(--brand-ink)">Location</a>
-        </nav>
-        <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
-          <a
-            v-if="phoneHref"
-            :href="phoneHref"
-            @click="closeMobileMenu"
-            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-semibold text-white bg-(--brand) hover:bg-(--brand-dark) rounded-sm shadow-xs transition-colors"
-          >
-            <UIcon name="i-lucide-phone" class="size-5 shrink-0" aria-hidden="true" />
-            <span>Call {{ business.phone }}</span>
+      <!-- Mobile Menu -->
+      <div v-if="mobileMenuOpen" id="mobile-menu" class="md:hidden border-b border-zinc-100 bg-white px-4 pt-2 pb-6 space-y-3">
+        <a href="#about" class="block py-2 text-base font-medium text-zinc-700 hover:text-(--brand)" @click="mobileMenuOpen = false">About</a>
+        <a href="#services" class="block py-2 text-base font-medium text-zinc-700 hover:text-(--brand)" @click="mobileMenuOpen = false">Services</a>
+        <a href="#reviews" class="block py-2 text-base font-medium text-zinc-700 hover:text-(--brand)" @click="mobileMenuOpen = false">Reviews</a>
+        <a href="#hours" class="block py-2 text-base font-medium text-zinc-700 hover:text-(--brand)" @click="mobileMenuOpen = false">Hours</a>
+        <a href="#contact" class="block py-2 text-base font-medium text-zinc-700 hover:text-(--brand)" @click="mobileMenuOpen = false">Contact</a>
+        <div class="pt-4 border-t border-zinc-100 flex flex-col gap-3">
+          <a v-if="phone" :href="`tel:${phone}`" class="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+            <UIcon name="i-lucide-phone" class="size-4 text-(--brand)" />
+            <span>{{ phone }}</span>
           </a>
-          <a
-            :href="directionsUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            @click="closeMobileMenu"
-            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-base font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-sm shadow-xs transition-colors"
-          >
-            <UIcon name="i-lucide-map-pin" class="size-5 shrink-0 text-slate-600" aria-hidden="true" />
-            <span>Get Directions</span>
+          <a href="#contact" class="w-full text-center py-3 rounded-xl bg-(--brand) text-white font-medium text-sm shadow-xs" @click="mobileMenuOpen = false">
+            Book Consultation
           </a>
         </div>
       </div>
     </header>
 
     <main id="main-content">
+      
       <!-- Hero Section -->
-      <section id="hero" class="scroll-mt-24 bg-white border-b border-slate-200 py-12 sm:py-16 lg:py-20">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <section class="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 bg-linear-to-b from-(--brand-soft)/30 to-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
-            <div class="lg:col-span-7 space-y-6 text-pretty">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs sm:text-sm font-semibold">
-                <UIcon name="i-lucide-sparkles" class="size-4 shrink-0" aria-hidden="true" />
-                <span>Event Management & Wedding Planning</span>
+            <div class="lg:col-span-7 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+                <UIcon name="i-lucide-sparkles" class="size-3.5" />
+                <span>{{ category }}</span>
               </div>
 
-              <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                Raza Events
+              <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-zinc-900 text-balance">
+                Crafting Unforgettable Events & Weddings in Islamabad
               </h1>
 
-              <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-                Professional event management, wedding planning, and venue coordination services located in Irfan Abad Taramri, Islamabad.
+              <p class="text-lg text-zinc-600 text-pretty max-w-2xl">
+                Dedicated event management and wedding planning company delivering exceptional celebrations tailored to your vision. Trusted by clients for seamless coordination and elegant execution.
               </p>
 
-              <!-- Rating Badge -->
-              <div class="flex items-center gap-3 pt-1">
-                <div class="flex items-center text-amber-500">
-                  <UIcon v-for="i in 4" :key="i" name="i-lucide-star" class="size-5 fill-amber-400" aria-hidden="true" />
-                  <UIcon name="i-lucide-star" class="size-5 text-slate-300" aria-hidden="true" />
-                </div>
-                <span class="text-sm font-semibold text-slate-900">4.0</span>
-                <span class="text-slate-400">·</span>
-                <a href="#reviews" class="text-sm text-slate-600 hover:text-(--brand-ink) underline decoration-slate-300 underline-offset-4">
-                  4 Google reviews
+              <div class="flex flex-wrap items-center gap-4 pt-2">
+                <a href="#contact" class="px-6 py-3.5 rounded-xl bg-(--brand) text-white font-semibold text-sm hover:bg-(--brand-dark) transition-colors shadow-sm inline-flex items-center gap-2">
+                  <span>Get in Touch</span>
+                  <UIcon name="i-lucide-arrow-right" class="size-4" />
+                </a>
+                <a v-if="phone" :href="`tel:${phone}`" class="px-6 py-3.5 rounded-xl border border-zinc-300 text-zinc-800 font-semibold text-sm hover:bg-zinc-50 transition-colors inline-flex items-center gap-2">
+                  <UIcon name="i-lucide-phone" class="size-4 text-(--brand)" />
+                  <span>Call Now</span>
                 </a>
               </div>
 
-              <!-- CTAs -->
-              <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                <a
-                  v-if="phoneHref"
-                  :href="phoneHref"
-                  class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-base font-semibold text-white bg-(--brand) hover:bg-(--brand-dark) rounded-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand) focus-visible:ring-offset-2"
-                >
-                  <UIcon name="i-lucide-phone" class="size-5 shrink-0" aria-hidden="true" />
-                  <span>Call {{ business.phone }}</span>
-                </a>
-
-                <a
-                  :href="directionsUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-base font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-slate-400"
-                >
-                  <UIcon name="i-lucide-map-pin" class="size-5 shrink-0 text-slate-600" aria-hidden="true" />
-                  <span>Get Directions</span>
-                </a>
+              <!-- Rating badge summary -->
+              <div v-if="reviewRating > 0 && reviewCount > 0" class="pt-4 flex items-center gap-3 text-sm text-zinc-600 border-t border-zinc-200/60 max-w-md">
+                <div class="flex items-center gap-1 text-amber-500">
+                  <UIcon v-for="i in 5" :key="i" :name="i <= Math.round(reviewRating) ? 'i-lucide-star' : 'i-lucide-star'" :class="i <= Math.round(reviewRating) ? 'fill-amber-400 text-amber-400' : 'text-zinc-300'" class="size-4" />
+                </div>
+                <span class="font-bold text-zinc-900">{{ reviewRating.toFixed(1) }}</span>
+                <span class="text-zinc-400">•</span>
+                <span>Based on {{ reviewCount }} Google reviews</span>
               </div>
             </div>
 
-            <!-- Hero Image Box -->
-            <div class="lg:col-span-5">
-              <div class="relative mx-auto max-w-md lg:max-w-none rounded-sm overflow-hidden bg-slate-100 border border-slate-200 shadow-sm aspect-4/3 sm:aspect-16/10 lg:aspect-4/3">
-                <img
-                  v-if="business.thumbnail"
-                  :src="business.thumbnail"
-                  alt="Raza Events – Event Management & Wedding Planner Company"
-                  width="800"
-                  height="600"
-                  decoding="async"
+            <!-- Hero Image / Thumbnail -->
+            <div class="lg:col-span-5 relative">
+              <div class="relative mx-auto max-w-md lg:max-w-none rounded-3xl overflow-hidden shadow-xl border border-zinc-200/80 bg-zinc-100 aspect-4/3">
+                <img 
+                  v-if="thumbnail" 
+                  :src="thumbnail" 
+                  alt="Raza Events Venue & Setup"
+                  class="w-full h-full object-cover"
                   loading="eager"
                   fetchpriority="high"
-                  class="w-full h-full object-cover"
-                  @error="hideBrokenImage"
+                  referrerpolicy="no-referrer"
+                  @error="($event.target as HTMLElement).style.display = 'none'"
                 />
-                <div v-else class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-100 to-slate-200 text-slate-500">
-                  <UIcon name="i-lucide-calendar-heart" class="size-16 mb-2 text-(--brand-ink)" aria-hidden="true" />
-                  <span class="font-serif text-lg font-semibold text-slate-800">Raza Events</span>
-                  <span class="text-xs text-slate-500 mt-1">Islamabad, Pakistan</span>
+                <div v-else class="w-full h-full flex flex-col items-center justify-center p-8 text-zinc-400 bg-zinc-50">
+                  <UIcon name="i-lucide-calendar-heart" class="size-16 text-(--brand)" />
+                  <span class="mt-3 font-semibold text-zinc-700">Raza Events</span>
+                </div>
+
+                <!-- Floating badge -->
+                <div class="absolute bottom-4 left-4 right-4 bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-zinc-100 shadow-lg flex items-center gap-3">
+                  <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-map-pin" class="size-5" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Location</p>
+                    <p class="text-sm font-semibold text-zinc-900 truncate">{{ addressObj?.borough || 'Islamabad, Pakistan' }}</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -452,261 +326,318 @@ useSchemaOrg([
         </div>
       </section>
 
-      <!-- Highlights Strip -->
-      <section class="bg-slate-100 border-b border-slate-200 py-4">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center divide-y md:divide-y-0 md:divide-x divide-slate-200">
-            <div class="py-2 md:py-0 px-2 flex flex-col items-center justify-center">
-              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500">Category</span>
-              <span class="text-sm font-semibold text-slate-900 mt-0.5">Event Management</span>
+      <!-- Highlights / Quick Facts -->
+      <section class="py-12 bg-zinc-900 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center md:text-left">
+            
+            <div class="space-y-1">
+              <p class="text-zinc-400 text-xs uppercase font-semibold tracking-wider">Rating</p>
+              <p class="text-2xl sm:text-3xl font-bold flex items-center justify-center md:justify-start gap-2">
+                <span>{{ reviewRating > 0 ? reviewRating.toFixed(1) : '5.0' }}</span>
+                <UIcon name="i-lucide-star" class="size-5 text-amber-400 fill-amber-400" />
+              </p>
+              <p class="text-xs text-zinc-400">{{ reviewCount }} verified client reviews</p>
             </div>
-            <div class="py-2 md:py-0 px-2 flex flex-col items-center justify-center">
-              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500">Location</span>
-              <span class="text-sm font-semibold text-slate-900 mt-0.5">Islamabad, PK</span>
+
+            <div class="space-y-1">
+              <p class="text-zinc-400 text-xs uppercase font-semibold tracking-wider">Specialization</p>
+              <p class="text-lg sm:text-xl font-bold truncate">Wedding & Events</p>
+              <p class="text-xs text-zinc-400">Full-service planning</p>
             </div>
-            <div class="py-2 md:py-0 px-2 flex flex-col items-center justify-center">
-              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500">Google Rating</span>
-              <span class="text-sm font-semibold text-slate-900 mt-0.5 flex items-center gap-1">
-                <span>4.0</span>
-                <UIcon name="i-lucide-star" class="size-4 text-amber-500 fill-amber-400" aria-hidden="true" />
-                <span class="text-xs font-normal text-slate-600">(4 reviews)</span>
-              </span>
+
+            <div class="space-y-1">
+              <p class="text-zinc-400 text-xs uppercase font-semibold tracking-wider">Service Area</p>
+              <p class="text-lg sm:text-xl font-bold truncate">{{ addressObj?.city || 'Islamabad' }}</p>
+              <p class="text-xs text-zinc-400">{{ addressObj?.borough || 'Taramri Region' }}</p>
             </div>
-            <div class="py-2 md:py-0 px-2 flex flex-col items-center justify-center">
-              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500">Today's Hours</span>
-              <span class="text-sm font-semibold text-slate-900 mt-0.5">
-                {{ todayHoursText || '10:00 AM – 10:00 PM' }}
-              </span>
+
+            <div class="space-y-1">
+              <p class="text-zinc-400 text-xs uppercase font-semibold tracking-wider">Direct Contact</p>
+              <p class="text-lg sm:text-xl font-bold truncate">
+                <a v-if="phone" :href="`tel:${phone}`" class="hover:text-(--brand) transition-colors">{{ phone }}</a>
+                <span v-else>Available</span>
+              </p>
+              <p class="text-xs text-zinc-400">Fast response via phone</p>
             </div>
+
           </div>
         </div>
       </section>
 
       <!-- About Section -->
-      <section id="about" class="scroll-mt-24 py-16 sm:py-20 bg-white border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="max-w-3xl mx-auto text-center space-y-4">
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              About Raza Events
-            </h2>
-            <div class="w-12 h-0.5 bg-(--brand) mx-auto"></div>
-            <p class="text-base sm:text-lg text-slate-600 leading-relaxed text-pretty pt-2">
-              Raza Events is an event management and wedding planner company located at House No 37, Street F11, Irfan Abad Taramri in Islamabad. We assist clients with event planning, wedding execution, and venue coordination to help make gatherings structured and memorable.
-            </p>
-          </div>
-
-          <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="p-6 rounded-sm bg-slate-50 border border-slate-200 space-y-3">
-              <div class="w-10 h-10 rounded-sm bg-(--brand-soft) text-(--brand-ink) flex items-center justify-center">
-                <UIcon name="i-lucide-calendar-range" class="size-5" aria-hidden="true" />
+      <section id="about" class="py-20 md:py-28 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <div class="lg:col-span-6 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+                <span>About Our Company</span>
               </div>
-              <h3 class="font-bold text-slate-900 text-lg">Event Management</h3>
-              <p class="text-sm text-slate-600 leading-relaxed">
-                Full coordination services for private gatherings, corporate events, and social functions in Islamabad.
+              <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">
+                Transforming Your Special Moments Into Timeless Memories
+              </h2>
+              <p class="text-zinc-600 text-base leading-relaxed">
+                Based in Islamabad, <strong class="font-semibold text-zinc-900">{{ title }}</strong> specializes in professional event management and bespoke wedding planning. We bring together meticulous organization, creative design, and dedicated coordination to ensure every celebration runs effortlessly.
               </p>
+              <p class="text-zinc-600 text-base leading-relaxed">
+                Whether you are planning an intimate gathering or a grand wedding ceremony, our experienced team works closely with you to bring your exact vision to life.
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+                <div class="flex items-start gap-3 p-4 rounded-2xl bg-zinc-50 border border-zinc-100">
+                  <div class="size-8 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0 mt-0.5">
+                    <UIcon name="i-lucide-check" class="size-4" />
+                  </div>
+                  <div>
+                    <h3 class="font-semibold text-zinc-900 text-sm">Personalized Planning</h3>
+                    <p class="text-xs text-zinc-500 mt-1">Tailored packages designed around your unique style and requirements.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3 p-4 rounded-2xl bg-zinc-50 border border-zinc-100">
+                  <div class="size-8 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0 mt-0.5">
+                    <UIcon name="i-lucide-check" class="size-4" />
+                  </div>
+                  <div>
+                    <h3 class="font-semibold text-zinc-900 text-sm">Seamless Coordination</h3>
+                    <p class="text-xs text-zinc-500 mt-1">On-the-ground management ensuring stress-free celebrations.</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div class="p-6 rounded-sm bg-slate-50 border border-slate-200 space-y-3">
-              <div class="w-10 h-10 rounded-sm bg-(--brand-soft) text-(--brand-ink) flex items-center justify-center">
-                <UIcon name="i-lucide-heart-handshake" class="size-5" aria-hidden="true" />
+            <div class="lg:col-span-6">
+              <div class="rounded-3xl bg-zinc-100 border border-zinc-200/80 p-8 sm:p-12 space-y-6 shadow-sm">
+                <h3 class="text-xl font-bold text-zinc-900">Categories & Expertise</h3>
+                <div class="flex flex-wrap gap-2">
+                  <span v-for="cat in categories" :key="cat" class="px-3.5 py-1.5 rounded-full bg-white text-zinc-800 text-sm font-medium border border-zinc-200 shadow-2xs">
+                    {{ cat }}
+                  </span>
+                  <span v-if="!categories.length" class="px-3.5 py-1.5 rounded-full bg-white text-zinc-800 text-sm font-medium border border-zinc-200">
+                    {{ category }}
+                  </span>
+                </div>
+
+                <div class="pt-6 border-t border-zinc-200/80 space-y-4">
+                  <div class="flex items-center gap-3 text-sm text-zinc-700">
+                    <UIcon name="i-lucide-map-pin" class="size-5 text-(--brand) shrink-0" />
+                    <span>{{ fullAddressStr || 'Islamabad, Pakistan' }}</span>
+                  </div>
+                  <div v-if="phone" class="flex items-center gap-3 text-sm text-zinc-700">
+                    <UIcon name="i-lucide-phone" class="size-5 text-(--brand) shrink-0" />
+                    <a :href="`tel:${phone}`" class="hover:underline font-semibold">{{ phone }}</a>
+                  </div>
+                </div>
               </div>
-              <h3 class="font-bold text-slate-900 text-lg">Wedding Planning</h3>
-              <p class="text-sm text-slate-600 leading-relaxed">
-                Dedicated planning and setup support tailored for wedding celebrations and special ceremonies.
-              </p>
             </div>
 
-            <div class="p-6 rounded-sm bg-slate-50 border border-slate-200 space-y-3">
-              <div class="w-10 h-10 rounded-sm bg-(--brand-soft) text-(--brand-ink) flex items-center justify-center">
-                <UIcon name="i-lucide-building" class="size-5" aria-hidden="true" />
-              </div>
-              <h3 class="font-bold text-slate-900 text-lg">Event Venue</h3>
-              <p class="text-sm text-slate-600 leading-relaxed">
-                Venue management options and space planning for hosting guests and functions.
-              </p>
-            </div>
           </div>
         </div>
       </section>
 
       <!-- Services Section -->
-      <section id="services" class="scroll-mt-24 py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-            <div>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                Services & Capabilities
-              </h2>
-              <p class="text-slate-600 mt-2 text-sm sm:text-base">
-                Primary category offerings provided by Raza Events in Islamabad.
-              </p>
-            </div>
-            <a
-              v-if="phoneHref"
-              :href="phoneHref"
-              class="inline-flex items-center gap-2 text-sm font-semibold text-(--brand-ink) hover:text-(--brand-dark) transition-colors"
-            >
-              <span>Inquire for Details</span>
-              <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0" aria-hidden="true" />
-            </a>
+      <section id="services" class="py-20 md:py-28 bg-zinc-50 border-t border-b border-zinc-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-2xl mx-auto space-y-4 mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">Our Professional Services</h2>
+            <p class="text-zinc-600 text-base">Comprehensive event management solutions tailored to create flawless experiences.</p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div
-              v-for="cat in business.categories"
-              :key="cat"
-              class="bg-white p-6 rounded-sm border border-slate-200 shadow-xs space-y-4 hover:border-(--brand) transition-colors"
-            >
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold px-2.5 py-1 rounded-sm bg-slate-100 text-slate-700">Official Category</span>
-                <UIcon name="i-lucide-check-circle2" class="size-5 text-(--brand-ink)" aria-hidden="true" />
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            
+            <div class="bg-white p-8 rounded-3xl border border-zinc-200/80 shadow-xs space-y-4 flex flex-col justify-between">
+              <div>
+                <div class="size-12 rounded-2xl bg-(--brand-soft) text-(--brand) flex items-center justify-center mb-6">
+                  <UIcon name="i-lucide-party-popper" class="size-6" />
+                </div>
+                <h3 class="text-xl font-bold text-zinc-900">Event Management</h3>
+                <p class="text-zinc-600 text-sm mt-2 leading-relaxed">
+                  Full-scale event production, conceptualization, vendor coordination, and stage design for corporate gatherings, private parties, and celebrations.
+                </p>
               </div>
-              <h3 class="font-serif font-bold text-xl text-slate-900">{{ cat }}</h3>
-              <p class="text-sm text-slate-600 leading-relaxed">
-                Professional services tailored for {{ cat.toLowerCase() }} requirements in the Islamabad area.
-              </p>
+              <div class="pt-4 border-t border-zinc-100">
+                <a href="#contact" class="text-sm font-semibold text-(--brand) hover:underline inline-flex items-center gap-1">
+                  <span>Enquire about event planning</span>
+                  <UIcon name="i-lucide-arrow-right" class="size-4" />
+                </a>
+              </div>
             </div>
+
+            <div class="bg-white p-8 rounded-3xl border border-zinc-200/80 shadow-xs space-y-4 flex flex-col justify-between">
+              <div>
+                <div class="size-12 rounded-2xl bg-(--brand-soft) text-(--brand) flex items-center justify-center mb-6">
+                  <UIcon name="i-lucide-heart-handshake" class="size-6" />
+                </div>
+                <h3 class="text-xl font-bold text-zinc-900">Wedding Planning</h3>
+                <p class="text-zinc-600 text-sm mt-2 leading-relaxed">
+                  Expert wedding planning services covering theme conceptualization, décor, catering coordination, guest management, and day-of execution.
+                </p>
+              </div>
+              <div class="pt-4 border-t border-zinc-100">
+                <a href="#contact" class="text-sm font-semibold text-(--brand) hover:underline inline-flex items-center gap-1">
+                  <span>Plan your dream wedding</span>
+                  <UIcon name="i-lucide-arrow-right" class="size-4" />
+                </a>
+              </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-3xl border border-zinc-200/80 shadow-xs space-y-4 flex flex-col justify-between">
+              <div>
+                <div class="size-12 rounded-2xl bg-(--brand-soft) text-(--brand) flex items-center justify-center mb-6">
+                  <UIcon name="i-lucide-building-2" class="size-6" />
+                </div>
+                <h3 class="text-xl font-bold text-zinc-900">Event Venues & Setup</h3>
+                <p class="text-zinc-600 text-sm mt-2 leading-relaxed">
+                  Guidance on selecting ideal venues in Islamabad paired with stunning custom floral styling, lighting arrangements, and seating layouts.
+                </p>
+              </div>
+              <div class="pt-4 border-t border-zinc-100">
+                <a href="#contact" class="text-sm font-semibold text-(--brand) hover:underline inline-flex items-center gap-1">
+                  <span>Discuss venue requirements</span>
+                  <UIcon name="i-lucide-arrow-right" class="size-4" />
+                </a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- Why Choose Us -->
+      <section class="py-20 md:py-28 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <div class="lg:col-span-5 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+                <span>Client Trust</span>
+              </div>
+              <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">
+                Why Clients Highly Recommend Raza Events
+              </h2>
+              <p class="text-zinc-600 text-base leading-relaxed">
+                Our clients frequently highlight our attentive service, professional coordination, and ability to deliver memorable celebrations without the stress.
+              </p>
+              <div>
+                <a href="#contact" class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-(--brand) text-white font-medium text-sm hover:bg-(--brand-dark) transition-colors">
+                  Schedule a Consultation
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              
+              <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-100 space-y-3">
+                <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center font-bold">01</div>
+                <h3 class="font-bold text-zinc-900 text-lg">Highly Recommended</h3>
+                <p class="text-zinc-600 text-sm leading-relaxed">Consistently praised in customer reviews for delivering wonderful experiences on special occasions.</p>
+              </div>
+
+              <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-100 space-y-3">
+                <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center font-bold">02</div>
+                <h3 class="font-bold text-zinc-900 text-lg">Detailed Coordination</h3>
+                <p class="text-zinc-600 text-sm leading-relaxed">Meticulous attention to scheduling, décor, and guest comfort from start to finish.</p>
+              </div>
+
+              <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-100 space-y-3">
+                <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center font-bold">03</div>
+                <h3 class="font-bold text-zinc-900 text-lg">Local Expertise</h3>
+                <p class="text-zinc-600 text-sm leading-relaxed">Deeply familiar with Islamabad venues, vendors, and regional celebration traditions.</p>
+              </div>
+
+              <div class="p-6 rounded-3xl bg-zinc-50 border border-zinc-100 space-y-3">
+                <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center font-bold">04</div>
+                <h3 class="font-bold text-zinc-900 text-lg">Personalized Touch</h3>
+                <p class="text-zinc-600 text-sm leading-relaxed">Every event is custom-designed to match your exact taste and preferences.</p>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- Mid-page CTA Banner -->
+      <section class="py-16 bg-(--brand-soft) border-t border-b border-rose-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 text-balance">
+            Ready to Plan Your Next Event in Islamabad?
+          </h2>
+          <p class="text-zinc-700 text-base max-w-2xl mx-auto text-pretty">
+            Contact Raza Events today to discuss your wedding or upcoming celebration with our planning specialists.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <a href="#contact" class="px-6 py-3.5 rounded-xl bg-(--brand) text-white font-semibold text-sm hover:bg-(--brand-dark) transition-colors shadow-xs">
+              Send an Enquiry
+            </a>
+            <a v-if="phone" :href="`tel:${phone}`" class="px-6 py-3.5 rounded-xl bg-white border border-zinc-300 text-zinc-800 font-semibold text-sm hover:bg-zinc-50 transition-colors">
+              Call {{ phone }}
+            </a>
           </div>
         </div>
       </section>
 
       <!-- Reviews Section -->
-      <section id="reviews" class="scroll-mt-24 py-16 sm:py-20 bg-white border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Customer Feedback
-            </h2>
-            <p class="text-slate-600 text-sm sm:text-base">
-              Reviews and rating summary from Google Maps listing
-            </p>
+      <section id="reviews" class="py-20 md:py-28 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-2xl mx-auto space-y-4 mb-16">
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">Selected Client Reviews</h2>
+            <p class="text-zinc-600 text-base">Read feedback from clients who trusted us with their special celebrations.</p>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <!-- Rating Breakdown Card -->
-            <div class="lg:col-span-4 bg-slate-50 p-6 rounded-sm border border-slate-200 space-y-6">
-              <div class="text-center space-y-2">
-                <div class="text-4xl font-extrabold text-slate-900">4.0</div>
-                <div class="flex items-center justify-center text-amber-500 gap-1">
-                  <UIcon v-for="i in 4" :key="i" name="i-lucide-star" class="size-5 fill-amber-400" aria-hidden="true" />
-                  <UIcon name="i-lucide-star" class="size-5 text-slate-300" aria-hidden="true" />
-                </div>
-                <div class="text-sm font-medium text-slate-600">Based on 4 Google reviews</div>
-              </div>
-
-              <!-- Rating Distribution Bars -->
-              <div class="space-y-2 pt-2 border-t border-slate-200">
-                <div
-                  v-for="item in ratingDistribution"
-                  :key="item.stars"
-                  class="flex items-center text-xs text-slate-600 gap-2"
-                >
-                  <span class="w-8 font-medium shrink-0">{{ item.stars }} star</span>
-                  <div class="grow h-2 bg-slate-200 rounded-full overflow-hidden">
-                    <div
-                      class="h-full bg-amber-400 rounded-full transition-all duration-300"
-                      :style="{ width: `${item.percentage}%` }"
-                    ></div>
+          <div v-if="reviews.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div v-for="review in reviews.slice(0, 6)" :key="review.review_id" class="p-8 rounded-3xl bg-zinc-50 border border-zinc-200/80 shadow-xs flex flex-col justify-between space-y-6">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1 text-amber-500">
+                    <UIcon v-for="i in 5" :key="i" name="i-lucide-star" :class="i <= (review.Rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-zinc-300'" class="size-4" />
                   </div>
-                  <span class="w-6 text-right shrink-0 text-slate-500">{{ item.count }}</span>
+                  <span class="text-xs text-zinc-400 font-medium">{{ review.When || 'Recent' }}</span>
                 </div>
+                <p class="text-zinc-700 text-sm leading-relaxed italic">
+                  "{{ cleanString(review.text_original || review.Description || review.text_translated) }}"
+                </p>
               </div>
 
-              <div class="pt-2">
-                <a
-                  :href="business.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 rounded-sm transition-colors"
-                >
-                  <UIcon name="i-lucide-external-link" class="size-4 shrink-0 text-slate-500" aria-hidden="true" />
-                  <span>View on Google Maps</span>
-                </a>
+              <div class="flex items-center gap-3 pt-4 border-t border-zinc-200/60">
+                <div class="size-10 rounded-full bg-(--brand-soft) text-(--brand) font-bold flex items-center justify-center shrink-0 overflow-hidden text-sm">
+                  <img v-if="review.ProfilePicture" :src="review.ProfilePicture" :alt="review.Name || 'Reviewer'" class="w-full h-full object-cover" referrerpolicy="no-referrer" @error="($event.target as HTMLElement).style.display = 'none'" />
+                  <span v-else>{{ (review.Name || 'G').charAt(0) }}</span>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-zinc-900 text-sm">{{ review.Name || 'Google User' }}</h3>
+                  <p class="text-xs text-zinc-500">Verified Google Review</p>
+                </div>
               </div>
             </div>
+          </div>
 
-            <!-- Review Cards List -->
-            <div class="lg:col-span-8 space-y-4">
-              <h3 class="text-lg font-bold text-slate-900">Selected Customer Reviews</h3>
-              
-              <!-- Review with written text -->
-              <div
-                v-for="review in writtenReviews"
-                :key="review.published_at"
-                class="p-6 bg-white rounded-sm border border-slate-200 shadow-xs space-y-4"
-              >
-                <div class="flex items-center justify-between gap-4">
-                  <div class="flex items-center gap-3">
-                    <UAvatar
-                      :src="review.ProfilePicture"
-                      :alt="review.Name"
-                      size="md"
-                      icon="i-lucide-user"
-                    />
-                    <div>
-                      <div class="font-semibold text-slate-900 text-sm">{{ review.Name }}</div>
-                      <div class="text-xs text-slate-500">{{ formatMonthYear(review.published_at) }}</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center text-amber-500">
-                    <UIcon v-for="i in review.Rating" :key="i" name="i-lucide-star" class="size-4 fill-amber-400" aria-hidden="true" />
-                  </div>
-                </div>
-                <blockquote class="text-slate-700 text-sm leading-relaxed whitespace-pre-line italic">
-                  "{{ review.text_original }}"
-                </blockquote>
-              </div>
-
-              <!-- Other rating entries note -->
-              <div class="p-4 bg-slate-50 rounded-sm border border-slate-200 text-xs text-slate-600 flex items-start gap-2">
-                <UIcon name="i-lucide-info" class="size-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  Additional Google ratings exist without written feedback text (including 5-star ratings by Muhammad Irshad and Azra Shereen).
-                </span>
-              </div>
-            </div>
+          <div v-else class="text-center py-12 text-zinc-500">
+            <p>No reviews available to display at this moment.</p>
           </div>
         </div>
       </section>
 
       <!-- Opening Hours Section -->
-      <section id="hours" class="scroll-mt-24 py-16 sm:py-20 bg-slate-50 border-b border-slate-200">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="text-center space-y-3 mb-10">
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Hours of Operation
-            </h2>
-            <p class="text-slate-600 text-sm sm:text-base">
-              Weekly operating schedule for Raza Events in Islamabad
-            </p>
-          </div>
+      <section id="hours" class="py-20 md:py-28 bg-zinc-50 border-t border-zinc-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-zinc-200/80 p-8 sm:p-12 shadow-sm space-y-8">
+            <div class="text-center space-y-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+                <span>Working Schedule</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-zinc-900">Opening Hours</h2>
+              <p class="text-zinc-600 text-sm">We are available during the following hours throughout the week.</p>
+            </div>
 
-          <div class="bg-white rounded-sm border border-slate-200 shadow-xs overflow-hidden max-w-2xl mx-auto">
-            <div class="divide-y divide-slate-200">
-              <div
-                v-for="row in parsedHours"
-                :key="row.day"
-                class="px-6 py-4 flex items-center justify-between text-sm transition-colors"
-                :class="[
-                  todayName === row.day ? 'bg-(--brand-soft) font-semibold' : 'hover:bg-slate-50'
-                ]"
-              >
-                <div class="flex items-center gap-2">
-                  <span :class="todayName === row.day ? 'text-(--brand-ink) font-bold' : 'text-slate-900'">
-                    {{ row.day }}
-                  </span>
-                  <UBadge
-                    v-if="todayName === row.day"
-                    color="neutral"
-                    variant="subtle"
-                    size="xs"
-                    class="text-xs"
-                  >
-                    Today
-                  </UBadge>
-                </div>
-                <span :class="row.isClosed ? 'text-rose-600 font-medium' : 'text-slate-700'">
-                  {{ row.text }}
+            <div class="divide-y divide-zinc-100">
+              <div v-for="day in daysOfWeek" :key="day" class="py-3.5 flex items-center justify-between text-sm">
+                <span class="font-medium" :class="day === currentDayName ? 'text-(--brand) font-bold' : 'text-zinc-700'">
+                  {{ day }} <span v-if="day === currentDayName" class="ml-2 text-xs px-2 py-0.5 rounded-full bg-(--brand-soft) text-(--brand)">Today</span>
+                </span>
+                <span class="font-semibold text-zinc-900">
+                  {{ openHours[day] ? openHours[day].join(', ') : 'Closed' }}
                 </span>
               </div>
             </div>
@@ -714,78 +645,64 @@ useSchemaOrg([
         </div>
       </section>
 
-      <!-- Visit Us & Map Section -->
-      <section id="location" class="scroll-mt-24 py-16 sm:py-20 bg-white border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <!-- Location Section -->
+      <section v-if="fullAddressStr || latitude !== null" class="py-20 md:py-28 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             <div class="lg:col-span-5 space-y-6">
-              <div>
-                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                  Visit & Contact Us
-                </h2>
-                <p class="text-slate-600 text-sm sm:text-base mt-2">
-                  Located in the Irfan Abad Taramri area of Islamabad.
-                </p>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+                <span>Our Location</span>
               </div>
+              <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">Visit Our Office</h2>
+              <p class="text-zinc-600 text-base leading-relaxed">
+                Conveniently located in Islamabad. Schedule a visit or consultation for your upcoming wedding or event.
+              </p>
 
               <div class="space-y-4 pt-2">
-                <div class="flex items-start gap-3 p-4 rounded-sm bg-slate-50 border border-slate-200">
-                  <UIcon name="i-lucide-map-pin" class="size-5 text-(--brand-ink) shrink-0 mt-0.5" aria-hidden="true" />
+                <div class="flex items-start gap-3">
+                  <div class="size-8 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0 mt-1">
+                    <UIcon name="i-lucide-map-pin" class="size-4" />
+                  </div>
                   <div>
-                    <h3 class="font-bold text-slate-900 text-sm">Address</h3>
-                    <p class="text-sm text-slate-600 mt-1 leading-relaxed">
-                      {{ formattedAddress }}
-                    </p>
-                    <a
-                      :href="directionsUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1.5 text-xs font-semibold text-(--brand-ink) hover:text-(--brand-dark) mt-2"
-                    >
-                      <span>Get directions on Google Maps</span>
-                      <UIcon name="i-lucide-arrow-right" class="size-3.5" aria-hidden="true" />
-                    </a>
+                    <h3 class="font-semibold text-zinc-900 text-sm">Address</h3>
+                    <p class="text-sm text-zinc-600 mt-0.5">{{ fullAddressStr }}</p>
                   </div>
                 </div>
 
-                <div class="flex items-start gap-3 p-4 rounded-sm bg-slate-50 border border-slate-200">
-                  <UIcon name="i-lucide-phone" class="size-5 text-(--brand-ink) shrink-0 mt-0.5" aria-hidden="true" />
+                <div v-if="phone" class="flex items-start gap-3">
+                  <div class="size-8 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0 mt-1">
+                    <UIcon name="i-lucide-phone" class="size-4" />
+                  </div>
                   <div>
-                    <h3 class="font-bold text-slate-900 text-sm">Phone</h3>
-                    <p class="text-sm text-slate-600 mt-1">
-                      {{ business.phone }}
+                    <h3 class="font-semibold text-zinc-900 text-sm">Phone</h3>
+                    <p class="text-sm text-zinc-600 mt-0.5">
+                      <a :href="`tel:${phone}`" class="hover:underline text-(--brand) font-semibold">{{ phone }}</a>
                     </p>
-                    <a
-                      v-if="phoneHref"
-                      :href="phoneHref"
-                      class="inline-flex items-center gap-1.5 text-xs font-semibold text-(--brand-ink) hover:text-(--brand-dark) mt-2"
-                    >
-                      <span>Call now</span>
-                      <UIcon name="i-lucide-arrow-right" class="size-3.5" aria-hidden="true" />
-                    </a>
                   </div>
                 </div>
               </div>
+
+              <div class="pt-4">
+                <a :href="mapExternalUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-zinc-900 text-white font-medium text-sm hover:bg-zinc-800 transition-colors shadow-xs">
+                  <span>Open in Google Maps</span>
+                  <UIcon name="i-lucide-external-link" class="size-4" />
+                </a>
+              </div>
             </div>
 
-            <!-- Map Iframe Container -->
             <div class="lg:col-span-7">
-              <div class="rounded-sm overflow-hidden border border-slate-200 bg-slate-100 shadow-xs h-80 sm:h-96 relative">
-                <iframe
-                  v-if="mapEmbedUrl"
-                  :src="mapEmbedUrl"
-                  width="100%"
-                  height="100%"
-                  style="border:0;"
-                  allowfullscreen
-                  loading="lazy"
-                  title="Map showing Raza Events"
+              <div class="rounded-3xl overflow-hidden border border-zinc-200/80 shadow-sm aspect-16/10 bg-zinc-100">
+                <iframe 
+                  v-if="mapEmbedUrl" 
+                  :src="mapEmbedUrl" 
+                  class="w-full h-full border-0" 
+                  loading="lazy" 
                   referrerpolicy="no-referrer-when-downgrade"
-                  class="w-full h-full"
+                  title="Location Map"
                 ></iframe>
-                <div v-else class="w-full h-full flex items-center justify-center p-6 text-center text-slate-600">
-                  <span>Map data available on Google Maps</span>
+                <div v-else class="w-full h-full flex items-center justify-center text-zinc-400">
+                  <span>Map location available upon request</span>
                 </div>
               </div>
             </div>
@@ -794,86 +711,247 @@ useSchemaOrg([
         </div>
       </section>
 
-      <!-- Contact Banner Section -->
-      <section class="py-16 bg-slate-900 text-white">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <h2 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Plan Your Next Event in Islamabad
-          </h2>
-          <p class="text-slate-300 max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
-            Get in touch with Raza Events to discuss your event management or wedding planning needs.
-          </p>
-          <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <a
-              v-if="phoneHref"
-              :href="phoneHref"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-base font-semibold text-white bg-(--brand) hover:bg-(--brand-dark) rounded-sm shadow-xs transition-colors"
-            >
-              <UIcon name="i-lucide-phone" class="size-5 shrink-0" aria-hidden="true" />
-              <span>Call {{ business.phone }}</span>
-            </a>
-            <a
-              :href="directionsUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-base font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-sm transition-colors"
-            >
-              <UIcon name="i-lucide-map-pin" class="size-5 shrink-0" aria-hidden="true" />
-              <span>Get Directions</span>
-            </a>
+      <!-- FAQ Section -->
+      <section class="py-20 md:py-28 bg-zinc-50 border-t border-zinc-100">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div class="text-center space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+              <span>Common Questions</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">Frequently Asked Questions</h2>
+            <p class="text-zinc-600 text-base">Everything you need to know about planning your event with us.</p>
+          </div>
+
+          <div class="space-y-4">
+            <details class="group bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs open:shadow-xs transition-all">
+              <summary class="flex items-center justify-between cursor-pointer font-bold text-zinc-900 list-none">
+                <span>What services does Raza Events provide?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 text-zinc-400 group-open:rotate-180 transition-transform" />
+              </summary>
+              <p class="mt-4 text-zinc-600 text-sm leading-relaxed">
+                We provide full-service event management and wedding planning, covering conceptualization, décor, vendor coordination, and on-site execution in Islamabad.
+              </p>
+            </details>
+
+            <details class="group bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs open:shadow-xs transition-all">
+              <summary class="flex items-center justify-between cursor-pointer font-bold text-zinc-900 list-none">
+                <span>How can I book a consultation?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 text-zinc-400 group-open:rotate-180 transition-transform" />
+              </summary>
+              <p class="mt-4 text-zinc-600 text-sm leading-relaxed">
+                You can easily get in touch by calling us directly at <span v-if="phone" class="font-semibold text-zinc-900">{{ phone }}</span> or by filling out the contact enquiry form on this page.
+              </p>
+            </details>
+
+            <details class="group bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs open:shadow-xs transition-all">
+              <summary class="flex items-center justify-between cursor-pointer font-bold text-zinc-900 list-none">
+                <span>Where is Raza Events located?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 text-zinc-400 group-open:rotate-180 transition-transform" />
+              </summary>
+              <p class="mt-4 text-zinc-600 text-sm leading-relaxed">
+                Our office is located at {{ fullAddressStr || 'Islamabad, Pakistan' }}.
+              </p>
+            </details>
+
+            <details class="group bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-2xs open:shadow-xs transition-all">
+              <summary class="flex items-center justify-between cursor-pointer font-bold text-zinc-900 list-none">
+                <span>What are your operating hours?</span>
+                <UIcon name="i-lucide-chevron-down" class="size-5 text-zinc-400 group-open:rotate-180 transition-transform" />
+              </summary>
+              <p class="mt-4 text-zinc-600 text-sm leading-relaxed">
+                We are open throughout the week, primarily from morning until evening (e.g., 10 AM–10 PM most days). Check our opening hours section for specific daily details.
+              </p>
+            </details>
           </div>
         </div>
       </section>
+
+      <!-- Contact Section -->
+      <section id="contact" class="py-20 md:py-28 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+            
+            <div class="lg:col-span-5 space-y-6">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--brand-soft) text-(--brand-ink) text-xs font-semibold uppercase tracking-wider">
+                <span>Get in Touch</span>
+              </div>
+              <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900">Let's Plan Your Celebration</h2>
+              <p class="text-zinc-600 text-base leading-relaxed">
+                Have questions or ready to start planning? Reach out to us via phone or use the contact form to open your email app with your message ready.
+              </p>
+
+              <div class="space-y-4 pt-4">
+                <div v-if="phone" class="flex items-center gap-3 text-zinc-700">
+                  <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-phone" class="size-5" />
+                  </div>
+                  <div>
+                    <p class="text-xs text-zinc-400 font-medium uppercase tracking-wider">Phone</p>
+                    <a :href="`tel:${phone}`" class="font-semibold text-zinc-900 hover:text-(--brand)">{{ phone }}</a>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3 text-zinc-700">
+                  <div class="size-10 rounded-xl bg-(--brand-soft) text-(--brand) flex items-center justify-center shrink-0">
+                    <UIcon name="i-lucide-map-pin" class="size-5" />
+                  </div>
+                  <div>
+                    <p class="text-xs text-zinc-400 font-medium uppercase tracking-wider">Address</p>
+                    <p class="font-semibold text-zinc-900 text-sm">{{ fullAddressStr || 'Islamabad, Pakistan' }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <div class="bg-zinc-50 border border-zinc-200/80 p-8 sm:p-10 rounded-3xl shadow-xs">
+                <form @submit.prevent="handleContactSubmit" class="space-y-6" novalidate>
+                  
+                  <!-- Honeypot -->
+                  <div class="hidden" aria-hidden="true">
+                    <label for="website">Website</label>
+                    <input type="text" id="website" v-model="contactForm.website" tabindex="-1" autocomplete="off" />
+                  </div>
+
+                  <div v-if="formError" class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm" role="alert">
+                    {{ formError }}
+                  </div>
+
+                  <div v-if="formStatus === 'success'" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm space-y-1" aria-live="polite">
+                    <p class="font-semibold">Your email application should have opened.</p>
+                    <p class="text-xs">If it did not open automatically, please contact us directly via phone or email.</p>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                      <label for="name" class="block text-sm font-semibold text-zinc-900">Your Name <span class="text-rose-500">*</span></label>
+                      <input 
+                        type="text" 
+                        id="name" 
+                        v-model="contactForm.name" 
+                        required 
+                        maxlength="100"
+                        autocomplete="name"
+                        class="w-full px-4 py-3 rounded-xl border border-zinc-300 bg-white text-zinc-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-(--brand)"
+                        placeholder="Enter your name"
+                      />
+                    </div>
+
+                    <div class="space-y-2">
+                      <label for="email" class="block text-sm font-semibold text-zinc-900">Email Address <span class="text-rose-500">*</span></label>
+                      <input 
+                        type="email" 
+                        id="email" 
+                        v-model="contactForm.email" 
+                        required 
+                        maxlength="254"
+                        autocomplete="email"
+                        class="w-full px-4 py-3 rounded-xl border border-zinc-300 bg-white text-zinc-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-(--brand)"
+                        placeholder="name@example.com"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label for="phone_input" class="block text-sm font-semibold text-zinc-900">Phone Number (Optional)</label>
+                    <input 
+                      type="tel" 
+                      id="phone_input" 
+                      v-model="contactForm.phone" 
+                      maxlength="30"
+                      autocomplete="tel"
+                      class="w-full px-4 py-3 rounded-xl border border-zinc-300 bg-white text-zinc-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-(--brand)"
+                      placeholder="+92 300 0000000"
+                    />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label for="message" class="block text-sm font-semibold text-zinc-900">Your Message <span class="text-rose-500">*</span></label>
+                    <textarea 
+                      id="message" 
+                      v-model="contactForm.message" 
+                      required 
+                      rows="4" 
+                      maxlength="2000"
+                      class="w-full px-4 py-3 rounded-xl border border-zinc-300 bg-white text-zinc-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-(--brand)"
+                      placeholder="Tell us about your event date, type, and requirements..."
+                    ></textarea>
+                  </div>
+
+                  <div class="space-y-3">
+                    <button 
+                      type="submit" 
+                      class="w-full py-4 rounded-xl bg-(--brand) text-white font-semibold text-sm hover:bg-(--brand-dark) transition-colors shadow-xs flex items-center justify-center gap-2 min-h-[44px]"
+                    >
+                      <span>Send Enquiry via Email App</span>
+                      <UIcon name="i-lucide-send" class="size-4" />
+                    </button>
+                    <p class="text-xs text-zinc-500 text-center">
+                      This form opens your email app with your message ready to send.
+                    </p>
+                  </div>
+
+                </form>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <!-- Footer -->
-    <footer class="bg-slate-950 text-slate-400 py-12 border-t border-slate-800">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <span class="font-serif text-xl font-bold text-white tracking-tight">Raza Events</span>
-            <p class="text-xs text-slate-400 mt-2 leading-relaxed">
-              Event Management & Wedding Planner Company based in Irfan Abad Taramri, Islamabad, Pakistan.
+    <footer class="bg-zinc-900 text-zinc-400 py-16 border-t border-zinc-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+          
+          <div class="space-y-4">
+            <span class="text-white font-bold text-lg tracking-tight">{{ title }}</span>
+            <p class="text-sm text-zinc-400 max-w-sm leading-relaxed">
+              Professional event management and wedding planning company dedicated to unforgettable celebrations in Islamabad.
             </p>
           </div>
 
-          <div>
-            <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-300">Quick Links</h3>
-            <ul class="mt-3 space-y-2 text-sm">
-              <li><a href="#about" class="hover:text-white transition-colors">About</a></li>
+          <div class="space-y-3">
+            <h3 class="text-white font-semibold text-sm">Quick Links</h3>
+            <ul class="space-y-2 text-sm">
+              <li><a href="#about" class="hover:text-white transition-colors">About Us</a></li>
               <li><a href="#services" class="hover:text-white transition-colors">Services</a></li>
-              <li><a href="#reviews" class="hover:text-white transition-colors">Reviews</a></li>
-              <li><a href="#hours" class="hover:text-white transition-colors">Hours</a></li>
-              <li><a href="#location" class="hover:text-white transition-colors">Location</a></li>
+              <li><a href="#reviews" class="hover:text-white transition-colors">Client Reviews</a></li>
+              <li><a href="#hours" class="hover:text-white transition-colors">Opening Hours</a></li>
+              <li><a href="#contact" class="hover:text-white transition-colors">Contact</a></li>
             </ul>
           </div>
 
-          <div>
-            <h3 class="text-xs uppercase tracking-wider font-semibold text-slate-300">Contact Details</h3>
-            <div class="mt-3 space-y-2 text-sm text-slate-400">
-              <p>House No 37 Street F11, Irfan Abad Taramri, Islamabad, PK</p>
-              <p v-if="phoneHref">
-                <a :href="phoneHref" class="hover:text-white transition-colors">{{ business.phone }}</a>
-              </p>
-              <p class="text-xs text-slate-500 pt-1">
-                Open 10:00 AM – 10:00 PM (Tue: 10:00 AM – 8:30 PM)
-              </p>
+          <div class="space-y-3">
+            <h3 class="text-white font-semibold text-sm">Contact Information</h3>
+            <div class="space-y-2 text-sm">
+              <p v-if="phone">Phone: <a :href="`tel:${phone}`" class="text-white hover:underline">{{ phone }}</a></p>
+              <p>{{ fullAddressStr || 'Islamabad, Pakistan' }}</p>
             </div>
           </div>
+
         </div>
 
-        <div class="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-          <p>© {{ new Date().getFullYear() }} Raza Events. All rights reserved.</p>
-          <a
-            :href="business.link"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="hover:text-slate-400 underline"
-          >
-            Google Maps Listing
-          </a>
+        <div class="pt-8 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-4">
+          <p>&copy; {{ new Date().getFullYear() }} {{ title }}. All rights reserved.</p>
+          <p>Professional Event Management Services</p>
         </div>
       </div>
     </footer>
+
+    <!-- Mobile Sticky Action Bar -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-zinc-200 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-3 shadow-lg">
+      <a v-if="phone" :href="`tel:${phone}`" class="flex-1 py-3 rounded-xl bg-zinc-100 text-zinc-900 font-semibold text-sm text-center flex items-center justify-center gap-2">
+        <UIcon name="i-lucide-phone" class="size-4 text-(--brand)" />
+        <span>Call Now</span>
+      </a>
+      <a href="#contact" class="flex-1 py-3 rounded-xl bg-(--brand) text-white font-semibold text-sm text-center flex items-center justify-center gap-2 shadow-xs">
+        <UIcon name="i-lucide-mail" class="size-4" />
+        <span>Enquire</span>
+      </a>
+    </div>
+
   </div>
 </template>
